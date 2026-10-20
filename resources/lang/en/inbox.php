@@ -18,9 +18,12 @@ return [
     'email' => 'Email address',
     'empty' => 'No mail found.',
     'fields' => [
+        'clicked_at' => 'First clicked at',
+        'delivered_at' => 'Delivered at',
         'error' => 'Error',
         'message_id' => 'Message-ID',
         'model' => 'Model',
+        'opened_at' => 'First opened at',
         'sent_at' => 'Sent at',
         'source' => 'Source',
         'type' => 'Type',
@@ -53,4 +56,8 @@ return [
         'subtitle' => 'Sends a mail through the active mailer (:mailer) and logs the result.',
     ],
     'title' => 'Mailtrap inbox',
+    'tracking' => [
+        'clicked' => 'Clicked',
+        'opened' => 'Opened',
+    ],
 ];

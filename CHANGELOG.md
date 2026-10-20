@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-10-20
+
+### Added
+- **The mail log records when a mail was delivered, opened and clicked.** A `delivery`, `open` or `click` webhook event now sets `delivered_at`, `opened_at` or `clicked_at` on the log of that recipient, with the time from the event. Only the first event of a kind is kept, so opening a mail again does not move `opened_at`. Before, these events only set `status_code` to `200`, the same as a sent mail, so an opened mail could not be told apart. Events that arrived before this version are not filled in afterwards. What you do: run `php artisan migrate`; switch on open and click tracking for your sending domain in Mailtrap if you want those events
+- `MailLog::delivered()`, `MailLog::opened()` and `MailLog::clicked()` scopes.
+- The inbox shows an Opened or Clicked badge next to the status, and the times in the details of a log. If you published the view, publish it again to get them.
+
 ## [1.12.0] - 2026-10-09
 
 ### Changed

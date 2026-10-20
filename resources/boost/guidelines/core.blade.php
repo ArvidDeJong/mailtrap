@@ -5,6 +5,7 @@ This package hooks into every outgoing mail of the application. It is an unoffic
 - Config lives under the key `manta_mailtrap` (file `config/manta_mailtrap.php`), not `mailtrap`.
 - Before sending, To, Cc and Bcc recipients are checked. A recipient whose `EmailValidation` status is `blocked` aborts the whole send with `Symfony\Component\Mailer\Exception\TransportException`, unless `validation.block_invalid` is false. Catch that exception where a failed send must not break the request.
 - Address verdicts in `Darvis\Mailtrap\Models\EmailValidation` use the constants `VALID`, `INVALID` and `BLOCKED`. `INVALID` comes from bounce, spam and reject events and does not stop sending. Only `BLOCKED` does, and it applies to the address, not its domain.
+- Webhook events record when a mail was first delivered, opened and clicked in `delivered_at`, `opened_at` and `clicked_at` on the `MailLog`; filter with the `delivered()`, `opened()` and `clicked()` scopes. `status_code` stays `"200"` for these events.
 - Link a mail to a domain model with headers, then query the log through the `MailLog` scopes instead of comparing `status_code` by hand:
 
 @verbatim

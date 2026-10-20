@@ -33,8 +33,13 @@ MailLog::successful();   // status_code "200"
 MailLog::pending();      // not yet confirmed as sent
 MailLog::failed();       // any status other than 200
 MailLog::blocked();      // stopped before sending (550)
+MailLog::delivered();    // delivered_at is set by a delivery event
+MailLog::opened();       // opened_at is set by an open event
+MailLog::clicked();      // clicked_at is set by a click event
 MailLog::forModel(Order::class, $order->id)->toRecipient($email)->latest()->get();
 ```
+
+`delivered_at`, `opened_at` and `clicked_at` hold the first time Mailtrap reported that event; a later open does not move `opened_at`. Open and click events only arrive when tracking is switched on for the sending domain in Mailtrap, and an open is a hint, not proof: mail clients that load images on their own count as opened, and clients that block images never do. `status_code` stays `"200"` for these events, so use the scopes or the columns, not the status, to tell an opened mail from a sent one.
 
 Logs older than `logging.cleanup_after_days` are pruned by `php artisan model:prune --model="Darvis\Mailtrap\Models\MailLog"`. Schedule that command, because Laravel only discovers models in `app/Models` by itself.
 

@@ -12,9 +12,9 @@ A page inside your own application that lists the rows of `mail_logs`. It is bui
 
 On the page you can:
 
-- See all logged mail with a status badge: Sent, Pending, Blocked, Invalid or Failed
+- See all logged mail with a status badge: Sent, Pending, Blocked, Invalid or Failed, plus Opened or Clicked when Mailtrap reported it
 - Search by recipient, sender or subject, and filter on status
-- Open the details of one log: message id, status, error, linked model, and for a blocked send the file and line that sent it
+- Open the details of one log: message id, status, error, linked model, when it was delivered, first opened and first clicked, and for a blocked send the file and line that sent it
 - Send a test mail to any address
 - Delete one log, or all logs older than `MAILTRAP_CLEANUP_AFTER_DAYS` with the Cleanup button
 

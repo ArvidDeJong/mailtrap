@@ -172,3 +172,115 @@ it('finds the mail log through the custom variable when Mailtrap uses its own me
     expect(MailLog::count())->toBe(1)
         ->and(MailLog::where('message_id', 'local-uuid')->value('status_code'))->toBe('550');
 });
+
+function sentMailLog(string $messageId = 'tracked-1'): MailLog
+{
+    return MailLog::create([
+        'message_id' => $messageId,
+        'sender' => 'sender@example.org',
+        'recipient' => 'reader@example.org',
+        'subject' => 'Subject',
+        'status_code' => MailLog::STATUS_SENT,
+    ]);
+}
+
+it('records when Mailtrap reports a mail as delivered, opened or clicked', function (string $event, string $column): void {
+    sentMailLog();
+
+    $this->postSignedWebhook(['events' => [[
+        'email' => 'reader@example.org',
+        'event' => $event,
+        'message_id' => 'tracked-1',
+        'timestamp' => 1_760_000_000,
+    ]]])->assertOk();
+
+    $log = MailLog::where('message_id', 'tracked-1')->first();
+
+    expect($log->getAttribute($column)?->getTimestamp())->toBe(1_760_000_000)
+        ->and($log->status_code)->toBe(MailLog::STATUS_SENT);
+
+    foreach (array_diff(['delivered_at', 'opened_at', 'clicked_at'], [$column]) as $other) {
+        expect($log->getAttribute($other))->toBeNull();
+    }
+})->with([
+    'delivery' => ['delivery', 'delivered_at'],
+    'open' => ['open', 'opened_at'],
+    'click' => ['click', 'clicked_at'],
+]);
+
+it('keeps the first open when a mail is opened again', function (): void {
+    sentMailLog();
+
+    foreach ([1_760_000_000, 1_760_003_600] as $timestamp) {
+        $this->postSignedWebhook(['events' => [[
+            'email' => 'reader@example.org',
+            'event' => 'open',
+            'message_id' => 'tracked-1',
+            'timestamp' => $timestamp,
+        ]]])->assertOk();
+    }
+
+    expect(MailLog::where('message_id', 'tracked-1')->first()->opened_at->getTimestamp())->toBe(1_760_000_000);
+});
+
+it('records no tracking time for a bounce', function (): void {
+    sentMailLog();
+
+    $this->postSignedWebhook(['events' => [[
+        'email' => 'reader@example.org',
+        'event' => 'bounce',
+        'message_id' => 'tracked-1',
+        'response_code' => 550,
+        'timestamp' => 1_760_000_000,
+    ]]])->assertOk();
+
+    $log = MailLog::where('message_id', 'tracked-1')->first();
+
+    expect($log->delivered_at)->toBeNull()
+        ->and($log->opened_at)->toBeNull()
+        ->and($log->clicked_at)->toBeNull();
+});
+
+it('uses the time of arrival when an event carries no timestamp', function (): void {
+    $this->freezeSecond();
+    sentMailLog();
+
+    $this->postSignedWebhook(['events' => [[
+        'email' => 'reader@example.org',
+        'event' => 'open',
+        'message_id' => 'tracked-1',
+    ]]])->assertOk();
+
+    expect(MailLog::where('message_id', 'tracked-1')->first()->opened_at->getTimestamp())->toBe(now()->getTimestamp());
+});
+
+it('records the tracking time on a log the webhook creates', function (): void {
+    $this->postSignedWebhook(['events' => [[
+        'email' => 'reader@example.org',
+        'event' => 'click',
+        'message_id' => 'sent-elsewhere',
+        'timestamp' => 1_760_000_000,
+    ]]])->assertOk();
+
+    expect(MailLog::where('message_id', 'sent-elsewhere')->first()->clicked_at?->getTimestamp())->toBe(1_760_000_000);
+});
+
+it('stores the tracking time in the application timezone', function (): void {
+    $timezone = date_default_timezone_get();
+    date_default_timezone_set('Europe/Amsterdam');
+
+    try {
+        sentMailLog();
+
+        $this->postSignedWebhook(['events' => [[
+            'email' => 'reader@example.org',
+            'event' => 'open',
+            'message_id' => 'tracked-1',
+            'timestamp' => 1_760_000_000,
+        ]]])->assertOk();
+
+        expect(MailLog::where('message_id', 'tracked-1')->first()->opened_at->getTimestamp())->toBe(1_760_000_000);
+    } finally {
+        date_default_timezone_set($timezone);
+    }
+});

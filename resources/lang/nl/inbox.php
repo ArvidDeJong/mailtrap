@@ -18,9 +18,12 @@ return [
     'email' => 'E-mailadres',
     'empty' => 'Geen mail gevonden.',
     'fields' => [
+        'clicked_at' => 'Eerst geklikt op',
+        'delivered_at' => 'Afgeleverd op',
         'error' => 'Fout',
         'message_id' => 'Message-ID',
         'model' => 'Model',
+        'opened_at' => 'Eerst geopend op',
         'sent_at' => 'Verstuurd op',
         'source' => 'Bron',
         'type' => 'Type',
@@ -53,4 +56,8 @@ return [
         'subtitle' => 'Verstuurt een mail via de actieve mailer (:mailer) en logt het resultaat.',
     ],
     'title' => 'Mailtrap-inbox',
+    'tracking' => [
+        'clicked' => 'Geklikt',
+        'opened' => 'Geopend',
+    ],
 ];
