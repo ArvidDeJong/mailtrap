@@ -24,6 +24,17 @@ it('splits logs by status through its scopes', function (): void {
         ->and(MailLog::failed()->count())->toBe(2);
 });
 
+it('finds delivered, opened and clicked mail through its scopes', function (): void {
+    mailLog(['status_code' => MailLog::STATUS_SENT]);
+    mailLog(['status_code' => MailLog::STATUS_SENT, 'delivered_at' => now()]);
+    mailLog(['status_code' => MailLog::STATUS_SENT, 'delivered_at' => now(), 'opened_at' => now()]);
+    mailLog(['status_code' => MailLog::STATUS_SENT, 'delivered_at' => now(), 'opened_at' => now(), 'clicked_at' => now()]);
+
+    expect(MailLog::delivered()->count())->toBe(3)
+        ->and(MailLog::opened()->count())->toBe(2)
+        ->and(MailLog::clicked()->count())->toBe(1);
+});
+
 it('prunes logs older than the retention period', function (): void {
     config()->set('manta_mailtrap.logging.cleanup_after_days', 30);
 

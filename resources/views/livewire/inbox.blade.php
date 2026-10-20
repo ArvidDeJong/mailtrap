@@ -78,7 +78,14 @@
                 @php($meta = $this->statusMeta($log->status_code))
                 <flux:table.row :wire:key="'log-'.$log->id" wire:click="select({{ $log->id }})" class="cursor-pointer">
                     <flux:table.cell class="py-2">
-                        <flux:badge :color="$meta['color']" size="sm">{{ $meta['label'] }}</flux:badge>
+                        <div class="flex flex-wrap gap-1">
+                            <flux:badge :color="$meta['color']" size="sm">{{ $meta['label'] }}</flux:badge>
+                            @if ($log->clicked_at)
+                                <flux:badge color="blue" size="sm">{{ __('mailtrap::inbox.tracking.clicked') }}</flux:badge>
+                            @elseif ($log->opened_at)
+                                <flux:badge color="blue" size="sm">{{ __('mailtrap::inbox.tracking.opened') }}</flux:badge>
+                            @endif
+                        </div>
                     </flux:table.cell>
                     <flux:table.cell class="font-medium">{{ $log->recipient }}</flux:table.cell>
                     <flux:table.cell class="max-w-xs truncate">{{ $log->subject ?: '—' }}</flux:table.cell>
@@ -143,6 +150,13 @@
 
                     <dt class="text-zinc-500">{{ __('mailtrap::inbox.fields.sent_at') }}</dt>
                     <dd class="col-span-2">{{ $this->selectedLog->created_at?->format('d-m-Y H:i:s') }}</dd>
+
+                    @foreach (['delivered_at', 'opened_at', 'clicked_at'] as $column)
+                        @if ($this->selectedLog->{$column})
+                            <dt class="text-zinc-500">{{ __('mailtrap::inbox.fields.'.$column) }}</dt>
+                            <dd class="col-span-2">{{ $this->selectedLog->{$column}->format('d-m-Y H:i:s') }}</dd>
+                        @endif
+                    @endforeach
                 </dl>
 
                 <flux:separator />

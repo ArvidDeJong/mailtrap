@@ -77,6 +77,8 @@ Only blocks whose reason is in `EmailValidation::LOCAL_CHECK_REASONS` expire (`i
 
 Host apps hook in through `Events\MailBlocked` (dispatched before the TransportException) and `Events\MailtrapEventReceived` (every webhook event, including types the controller ignores; listener exceptions are caught). The webhook finds a log by the `x_message_id` custom variable that `MailServiceProvider` adds to `X-MT-Custom-Variables` (merged, and left alone above Mailtrap's 1000-byte limit), with Mailtrap's `message_id` as fallback.
 
+`delivered_at`, `opened_at` and `clicked_at` keep the **first** event of their kind and each event sets only its own column. Never overwrite them with a later event: a CMS asks "when was this first opened", and Mailtrap reports an open every time the pixel loads. The time comes from the event's Unix `timestamp` through `now()->setTimestamp()`, never `Carbon::createFromTimestamp()`: that returns UTC, which Eloquent stores as UTC wall time and reads back hours off in any other application timezone.
+
 Use the constants (`EmailValidation::VALID/INVALID/BLOCKED`, `MailLog::STATUS_SENT/STATUS_BLOCKED`) and the `MailLog` scopes (`successful`, `failed`, `pending`, `blocked`) instead of string literals. Logging to the Laravel log always goes through `Support\PackageLog`, which honours `logging.log_to_laravel`.
 
 ### `MailLog::createWithSource()`

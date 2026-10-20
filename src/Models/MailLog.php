@@ -23,6 +23,9 @@ use Illuminate\Support\Carbon;
  * @property string $subject
  * @property string|null $status_code
  * @property string|null $error_message
+ * @property Carbon|null $delivered_at First delivery event reported by Mailtrap.
+ * @property Carbon|null $opened_at First open event reported by Mailtrap.
+ * @property Carbon|null $clicked_at First click event reported by Mailtrap.
  * @property string|null $source_file
  * @property int|null $source_line
  * @property string|null $type Value of the X-Mail-Type header, or "webhook".
@@ -36,6 +39,9 @@ use Illuminate\Support\Carbon;
  * @method static Builder<static> failed()
  * @method static Builder<static> pending()
  * @method static Builder<static> blocked()
+ * @method static Builder<static> delivered()
+ * @method static Builder<static> opened()
+ * @method static Builder<static> clicked()
  * @method static Builder<static> forModel(string $model, ?int $modelId = null)
  * @method static Builder<static> toRecipient(string $email)
  * @method static Builder<static> fromSender(string $email)
@@ -63,6 +69,9 @@ class MailLog extends Model
         'subject',
         'status_code',
         'error_message',
+        'delivered_at',
+        'opened_at',
+        'clicked_at',
         'source_file',
         'source_line',
         'type',
@@ -71,6 +80,9 @@ class MailLog extends Model
     ];
 
     protected $casts = [
+        'delivered_at' => 'datetime',
+        'opened_at' => 'datetime',
+        'clicked_at' => 'datetime',
         'model_id' => 'integer',
         'source_line' => 'integer',
     ];
@@ -197,6 +209,39 @@ class MailLog extends Model
     public function scopeBlocked(Builder $query): Builder
     {
         return $query->where('status_code', self::STATUS_BLOCKED);
+    }
+
+    /**
+     * Mails Mailtrap reported as delivered.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeDelivered(Builder $query): Builder
+    {
+        return $query->whereNotNull('delivered_at');
+    }
+
+    /**
+     * Mails Mailtrap reported as opened at least once.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeOpened(Builder $query): Builder
+    {
+        return $query->whereNotNull('opened_at');
+    }
+
+    /**
+     * Mails in which Mailtrap reported at least one click.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeClicked(Builder $query): Builder
+    {
+        return $query->whereNotNull('clicked_at');
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Darvis\Mailtrap\Http\Controllers;
 
+use Carbon\CarbonInterface;
 use Darvis\Mailtrap\Events\MailtrapEventReceived;
 use Darvis\Mailtrap\Models\EmailValidation;
 use Darvis\Mailtrap\Models\MailLog;
@@ -28,6 +29,17 @@ class MailtrapWebhookController extends Controller
         'bounce' => [EmailValidation::INVALID, 550],
         'spam' => [EmailValidation::INVALID, 400],
         'reject' => [EmailValidation::INVALID, 450],
+    ];
+
+    /**
+     * The mail log column that keeps the first time Mailtrap reported an event.
+     *
+     * @var array<string, string>
+     */
+    private const EVENT_COLUMNS = [
+        'delivery' => 'delivered_at',
+        'open' => 'opened_at',
+        'click' => 'clicked_at',
     ];
 
     /**
@@ -158,11 +170,20 @@ class MailtrapWebhookController extends Controller
             ->toRecipient($email)
             ->first();
 
+        $column = self::EVENT_COLUMNS[$event['event']] ?? null;
+
         if ($mailLog !== null) {
-            $mailLog->update(array_filter(
+            $mailLog->fill(array_filter(
                 ['status_code' => $statusCode, 'error_message' => $reason],
                 fn (?string $value): bool => $value !== null,
             ));
+
+            // Keep the first occurrence: opening a mail again must not move "opened at".
+            if ($column !== null && $mailLog->getAttribute($column) === null) {
+                $mailLog->setAttribute($column, $this->occurredAt($event));
+            }
+
+            $mailLog->save();
 
             return $mailLog;
         }
@@ -177,6 +198,23 @@ class MailtrapWebhookController extends Controller
             'status_code' => $statusCode,
             'error_message' => $reason,
             'type' => 'webhook',
-        ]);
+        ] + ($column === null ? [] : [$column => $this->occurredAt($event)]));
+    }
+
+    /**
+     * When the event happened: its Unix timestamp, or now when it carries none.
+     *
+     * Set on now() so the time is in the application timezone; a UTC instance
+     * would be stored as UTC wall time and read back hours off.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    private function occurredAt(array $event): CarbonInterface
+    {
+        $timestamp = $event['timestamp'] ?? null;
+
+        return is_numeric($timestamp) && (int) $timestamp > 0
+            ? now()->setTimestamp((int) $timestamp)
+            : now();
     }
 }

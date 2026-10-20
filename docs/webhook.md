@@ -65,17 +65,19 @@ So a fresh install without a secret accepts no webhook calls at all.
 
 One call carries a list of events under the key `events`. For each event the package reads `event` (the type) and `email`.
 
-| `event` | Verdict of the address | Status code when the event has no `response_code` |
-| --- | --- | --- |
-| `delivery` | `valid` (`markAsValid()`) | `200` |
-| `open` | `valid` | `200` |
-| `click` | `valid` | `200` |
-| `bounce` | `invalid` (`markAsInvalid()`) | `550` |
-| `spam` | `invalid` | `400` |
-| `reject` | `invalid` | `450` |
-| anything else, such as `unsubscribe`, `soft bounce`, `suspension` | unchanged | counted as skipped |
+| `event` | Verdict of the address | Status code when the event has no `response_code` | Time recorded on the mail log |
+| --- | --- | --- | --- |
+| `delivery` | `valid` (`markAsValid()`) | `200` | `delivered_at` |
+| `open` | `valid` | `200` | `opened_at` |
+| `click` | `valid` | `200` | `clicked_at` |
+| `bounce` | `invalid` (`markAsInvalid()`) | `550` | none |
+| `spam` | `invalid` | `400` | none |
+| `reject` | `invalid` | `450` | none |
+| anything else, such as `unsubscribe`, `soft bounce`, `suspension` | unchanged | counted as skipped | none |
 
 When the event has a `response_code`, that code is stored; the default from the table is only the fallback. For `bounce`, `spam` and `reject` the reason is the `response` field, then the `reason` field, then `Mailtrap reported a {event} event`.
+
+The time is the event's `timestamp`, or the moment the call arrived when the event has none. Only the first event of a kind is kept: opening a mail again does not move `opened_at`. An event only sets its own column, so an `open` without a `delivery` event leaves `delivered_at` empty. Mailtrap only reports opens and clicks when open and click tracking are switched on for the sending domain.
 
 `invalid` does not block future sends. See [which verdict stops a send](./sending-and-logging.md#which-verdict-stops-a-send).
 

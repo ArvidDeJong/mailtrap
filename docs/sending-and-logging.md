@@ -60,6 +60,7 @@ All methods are on [Email validation](./email-validation.md).
 | `subject` | The subject, or an empty string for a mail without one |
 | `status_code` | `null` pending, `"200"` sent (`MailLog::STATUS_SENT`), `"550"` blocked (`MailLog::STATUS_BLOCKED`), or the response code of a webhook event |
 | `error_message` | The block reason, or the response text of a bounce, spam or reject event |
+| `delivered_at`, `opened_at`, `clicked_at` | When Mailtrap first reported a `delivery`, `open` or `click` event for this recipient, or `null`. See [what each event does](./webhook.md#what-each-event-does). |
 | `source_file`, `source_line` | Only for a blocked send: the first file outside `vendor/` that was involved in sending the mail, relative to the project root, and its line. `null` when there is none, for example for a queued mail. |
 | `type` | The `X-Mail-Type` header, or `webhook` for a row created by a webhook event |
 | `model`, `model_id` | The `X-Mail-Model` and `X-Mail-Model-ID` headers |
@@ -98,6 +99,9 @@ Use the scopes (named query filters) instead of comparing status codes yourself.
 | `pending()` | `status_code` is `null` |
 | `failed()` | Any status other than `null` and `"200"`, so blocked rows too |
 | `blocked()` | `status_code` is `"550"` |
+| `delivered()` | `delivered_at` is set |
+| `opened()` | `opened_at` is set |
+| `clicked()` | `clicked_at` is set |
 | `forModel(string $model, ?int $modelId = null)` | Logs of one model class, or one model |
 | `toRecipient(string $email)` | Logs to one address |
 | `fromSender(string $email)` | Logs from one address |

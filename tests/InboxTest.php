@@ -39,6 +39,18 @@ it('renders logs with their status', function (): void {
         ->assertSee('Blocked');
 });
 
+it('shows whether a mail was opened or clicked', function (): void {
+    inboxLog(['recipient' => 'unread@example.org', 'status_code' => MailLog::STATUS_SENT]);
+    $opened = inboxLog(['recipient' => 'opened@example.org', 'status_code' => MailLog::STATUS_SENT, 'opened_at' => '2026-10-20 09:15:00']);
+
+    Livewire::test(MailtrapInbox::class)
+        ->assertSeeInOrder(['Opened', 'opened@example.org'])
+        ->assertDontSee('Clicked')
+        ->call('select', $opened->id)
+        ->assertSee('First opened at')
+        ->assertSee('20-10-2026 09:15:00');
+});
+
 it('filters logs by status and search term', function (): void {
     inboxLog(['recipient' => 'sent@example.org', 'status_code' => MailLog::STATUS_SENT]);
     inboxLog(['recipient' => 'pending@example.org', 'status_code' => null]);
