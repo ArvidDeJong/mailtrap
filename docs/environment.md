@@ -52,10 +52,10 @@ A site that sends through Mailtrap and receives its webhook needs two different 
 | `.env` variable | What it is | Where the wizard tells you to find it | Used for |
 | --- | --- | --- | --- |
 | `MAIL_PASSWORD` | Token of your **sending domain** (with `MAIL_USERNAME=api`) | Mailtrap: Sending Domains → your domain → Integration → SMTP → Password | Sending mail over SMTP |
-| `MAILTRAP_API_TOKEN` | **Account** API token with Admin access | Mailtrap: Settings → API Tokens → Add Token | Creating the webhook (`mailtrap:install`, `mailtrap:webhook`) |
+| `MAILTRAP_API_TOKEN` | **Account** API token (Admin access to create the webhook, read access to list suppressions) | Mailtrap: Settings → API Tokens → Add Token | Creating the webhook (`mailtrap:install`, `mailtrap:webhook`), listing suppressions (`mailtrap:suppressions`) |
 | `MAILTRAP_WEBHOOK_SECRET` | Signing secret of the webhook, not a token | Written by `mailtrap:webhook`, or shown in the webhook's detail panel in Mailtrap | Verifying incoming webhook calls |
 
-- `MAILTRAP_API_TOKEN` is only used while creating the webhook. At runtime the webhook needs `MAILTRAP_WEBHOOK_SECRET` and nothing else.
+- `MAILTRAP_API_TOKEN` is only used by the commands: to create the webhook and to list suppressions. At runtime the webhook needs `MAILTRAP_WEBHOOK_SECRET` and nothing else.
 - Not sending through Mailtrap? Then you need none of the three. The endpoint can stay on: without a signing secret it answers `403` to every call. Set `MAILTRAP_WEBHOOK_ENABLED=false` if you want the route gone.
 - `mailtrap:install` asks for the signing secret when it cannot create the webhook itself, for example without an API token. Create the webhook in the Mailtrap dashboard and paste its secret.
 
@@ -97,11 +97,11 @@ A site that sends through Mailtrap and receives its webhook needs two different 
 
 ## Mailtrap account API
 
-Only used by `mailtrap:install` and `mailtrap:webhook`.
+Only used by `mailtrap:install`, `mailtrap:webhook` and `mailtrap:suppressions`. Listing suppressions works with a read-only token; creating the webhook needs Admin access.
 
 | Variable | Default | Config path | What it does |
 | --- | --- | --- | --- |
-| `MAILTRAP_API_TOKEN` | empty | `api.token` | Account API token with Admin access. |
+| `MAILTRAP_API_TOKEN` | empty | `api.token` | Account API token. Admin access to create the webhook; read access is enough for `mailtrap:suppressions`. |
 | `MAILTRAP_ACCOUNT_API_URL` | `https://mailtrap.io` | `api.account_url` | Base URL of the account API. |
 | `MAILTRAP_TIMEOUT` | `30` | `api.timeout` | Timeout in seconds for a call to that API. |
 

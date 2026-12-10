@@ -3,6 +3,7 @@
 namespace Darvis\Mailtrap;
 
 use Darvis\Mailtrap\Console\Commands\MailtrapInstallCommand;
+use Darvis\Mailtrap\Console\Commands\MailtrapSuppressionsCommand;
 use Darvis\Mailtrap\Console\Commands\MailtrapTestCommand;
 use Darvis\Mailtrap\Console\Commands\MailtrapWebhookCommand;
 use Darvis\Mailtrap\Http\Middleware\AuthorizeInbox;
@@ -58,6 +59,7 @@ class MailtrapServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 MailtrapInstallCommand::class,
+                MailtrapSuppressionsCommand::class,
                 MailtrapTestCommand::class,
                 MailtrapWebhookCommand::class,
             ]);

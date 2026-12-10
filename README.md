@@ -17,7 +17,7 @@ A Laravel package that checks every recipient before a mail goes out, logs every
 - **Signed webhook**: `POST /api/webhooks/mailtrap` checks the `Mailtrap-Signature` header (HMAC-SHA256) and updates logs and address verdicts
 - **Events**: `MailBlocked` and `MailtrapEventReceived` for your own listeners
 - **Inbox page**: a Livewire/Flux page to search, inspect and clean up the mail log, closed by a `viewMailtrap` gate
-- **Commands**: `mailtrap:install` (setup wizard), `mailtrap:webhook` (creates the webhook and stores its secret), `mailtrap:test` (health check with exit code)
+- **Commands**: `mailtrap:install` (setup wizard), `mailtrap:webhook` (creates the webhook and stores its secret), `mailtrap:test` (health check with exit code), `mailtrap:suppressions` (who Mailtrap no longer sends to, and why)
 
 ## Requirements
 

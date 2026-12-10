@@ -14,7 +14,7 @@ namespace Darvis\Mailtrap\Support;
 final class MailtrapConfig
 {
     /**
-     * Account API token. Only mailtrap:install and mailtrap:webhook use it.
+     * Account API token. Only mailtrap:install, mailtrap:webhook and mailtrap:suppressions use it.
      */
     public static function apiToken(): ?string
     {

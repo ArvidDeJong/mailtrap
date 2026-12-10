@@ -1,6 +1,6 @@
 ---
 name: mailtrap-development
-description: Work with darvis/mailtrap. Use it to tag outgoing mail with a model, query mail logs, validate or block email addresses, handle blocked sends, and test the Mailtrap webhook.
+description: Work with darvis/mailtrap. Use it to tag outgoing mail with a model, query mail logs, validate or block email addresses, handle blocked sends, check Mailtrap's suppression list, and test the Mailtrap webhook.
 ---
 
 # darvis/mailtrap development
@@ -54,6 +54,20 @@ Logs older than `logging.cleanup_after_days` are pruned by `php artisan model:pr
 - Use `markAsBlocked($email, $reason)` only to halt mail to that one address, for example after a complaint. It never affects other addresses on the domain.
 - Blocks from a local check (reasons in `EmailValidation::LOCAL_CHECK_REASONS`) expire after `validation.cache_duration` seconds and are then checked again. Manual blocks never expire.
 - To check many addresses without DNS lookups, use `EmailValidation::bulkValidationStatus($emails)`. To validate the addresses that have no verdict yet, use `bulkValidationWithCheck($emails, true)`.
+
+## Mailtrap's suppression list
+
+Mailtrap has a second list that this package does not control. After a hard bounce, spam complaint or unsubscription, Mailtrap accepts mail to that address and drops it, so `MailLog` still shows `200`. When someone says "the log says sent but nothing arrived", check that list:
+
+```bash
+php artisan mailtrap:suppressions --email=user@example.com
+php artisan mailtrap:suppressions --type=hard-bounce --json
+```
+
+- The command only reads. It calls `GET /api/suppressions` with `MAILTRAP_API_TOKEN` (read access is enough), follows the `last_id` cursor and is limited by Mailtrap to 10 calls a minute.
+- Judge each row by `message_esp_response`, not by `type`: Mailtrap labels a full mailbox (`4.2.2`, `5.2.2 over quota`) as a hard bounce too. Those are safe to lift; `5.1.1` (user unknown) is not, and sending to it again hurts the reputation of the sending domain.
+- Lifting happens in the Mailtrap dashboard (Suppressions, Reactivate). An address can have a row per sending stream; lift each one. The list is shared by every site on the same Mailtrap account.
+- Do not mirror the list into `email_validations` or block on it yourself; Mailtrap already stops the send.
 
 ## Reacting to events
 

@@ -2,15 +2,14 @@
 
 namespace Darvis\Mailtrap\Console\Commands;
 
-use Darvis\Mailtrap\Console\Commands\Concerns\WritesEnvironment;
+use Darvis\Mailtrap\Console\Commands\Concerns\UsesApiToken;
 use Darvis\Mailtrap\Services\MailtrapWebhookApi;
-use Darvis\Mailtrap\Support\MailtrapConfig;
 use Illuminate\Console\Command;
 use RuntimeException;
 
 class MailtrapWebhookCommand extends Command
 {
-    use WritesEnvironment;
+    use UsesApiToken;
 
     /**
      * @var string
@@ -130,17 +129,6 @@ class MailtrapWebhookCommand extends Command
     private function defaultStream(): string
     {
         return config('mail.mailers.smtp.host') === MailtrapInstallCommand::MAILTRAP_BULK_SMTP_HOST ? 'bulk' : 'transactional';
-    }
-
-    private function apiToken(): ?string
-    {
-        $token = $this->option('token');
-
-        if (! is_string($token) || $token === '') {
-            $token = MailtrapConfig::apiToken() ?: $this->environmentFile()->get('MAILTRAP_API_TOKEN');
-        }
-
-        return is_string($token) && $token !== '' ? $token : null;
     }
 
     /**
