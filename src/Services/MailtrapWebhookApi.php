@@ -2,10 +2,6 @@
 
 namespace Darvis\Mailtrap\Services;
 
-use Darvis\Mailtrap\Support\MailtrapConfig;
-use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
@@ -13,14 +9,12 @@ use RuntimeException;
  *
  * @see https://docs.mailtrap.io/developers/email-sending/webhooks
  */
-class MailtrapWebhookApi
+class MailtrapWebhookApi extends MailtrapAccountApi
 {
     /**
      * Events the package's webhook controller acts on.
      */
     public const EVENT_TYPES = ['delivery', 'open', 'click', 'bounce', 'spam_complaint', 'reject'];
-
-    public function __construct(private string $token) {}
 
     /**
      * List every webhook in the account.
@@ -76,33 +70,8 @@ class MailtrapWebhookApi
         $this->check($this->request()->delete("/api/webhooks/{$id}"));
     }
 
-    private function request(): PendingRequest
+    protected function forbiddenHint(): string
     {
-        return Http::baseUrl(MailtrapConfig::apiAccountUrl())
-            ->withHeaders(['Api-Token' => $this->token])
-            ->acceptJson()
-            ->asJson()
-            ->timeout(MailtrapConfig::apiTimeout());
-    }
-
-    private function check(Response $response): Response
-    {
-        if ($response->successful()) {
-            return $response;
-        }
-
-        $errors = $response->json('errors') ?? $response->json('error') ?? $response->body();
-
-        if (is_array($errors)) {
-            $errors = collect($errors)->flatten()->implode(' ');
-        }
-
-        $hint = match ($response->status()) {
-            401 => ' Check MAILTRAP_API_TOKEN.',
-            403 => ' The API token needs admin access to the account.',
-            default => '',
-        };
-
-        throw new RuntimeException("Mailtrap API returned {$response->status()}: {$errors}.{$hint}");
+        return 'The API token needs admin access to the account.';
     }
 }

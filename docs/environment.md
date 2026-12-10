@@ -52,7 +52,7 @@ A site that sends through Mailtrap and receives its webhook needs two different 
 | `.env` variable | What it is | Where the wizard tells you to find it | Used for |
 | --- | --- | --- | --- |
 | `MAIL_PASSWORD` | Token of your **sending domain** (with `MAIL_USERNAME=api`) | Mailtrap: Sending Domains → your domain → Integration → SMTP → Password | Sending mail over SMTP |
-| `MAILTRAP_API_TOKEN` | **Account** API token with Admin access | Mailtrap: Settings → API Tokens → Add Token | Creating the webhook (`mailtrap:install`, `mailtrap:webhook`) |
+| `MAILTRAP_API_TOKEN` | **Account** API token with Admin access | Mailtrap: Settings → API Tokens → Add Token | Creating the webhook (`mailtrap:install`, `mailtrap:webhook`), listing suppressions (`mailtrap:suppressions`) |
 | `MAILTRAP_WEBHOOK_SECRET` | Signing secret of the webhook, not a token | Written by `mailtrap:webhook`, or shown in the webhook's detail panel in Mailtrap | Verifying incoming webhook calls |
 
 - `MAILTRAP_API_TOKEN` is only used while creating the webhook. At runtime the webhook needs `MAILTRAP_WEBHOOK_SECRET` and nothing else.
@@ -97,7 +97,7 @@ A site that sends through Mailtrap and receives its webhook needs two different 
 
 ## Mailtrap account API
 
-Only used by `mailtrap:install` and `mailtrap:webhook`.
+Only used by `mailtrap:install`, `mailtrap:webhook` and `mailtrap:suppressions`. Listing suppressions works with a read-only token; creating the webhook needs Admin access.
 
 | Variable | Default | Config path | What it does |
 | --- | --- | --- | --- |

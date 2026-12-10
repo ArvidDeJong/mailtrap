@@ -71,6 +71,21 @@ MAIL_PASSWORD=the token of your sending domain
 - `MAIL_FROM_ADDRESS` must be on the domain you verified in Mailtrap.
 - A leftover `MAIL_SCHEME=smtps` or another `MAIL_ENCRYPTION` from a previous provider breaks the connection on port 587. The wizard sets them to `smtp` and `tls` when they are present.
 
+### The log says sent, but the recipient never gets the mail
+
+Mailtrap keeps its own suppression list. After a hard bounce, a spam complaint or an unsubscription it accepts mail to that address and then drops it, so the log in your application still shows `200`. This list lives at Mailtrap, not in `email_validations`; nothing in the package can lift it. See who is on it, with the answer of the receiving server. The output holds personal data; don't save it in your project or commit it.
+
+```bash
+php artisan mailtrap:suppressions
+php artisan mailtrap:suppressions --email=user@example.com
+php artisan mailtrap:suppressions --type=hard-bounce --since=2026-10-01
+php artisan mailtrap:suppressions --json
+```
+
+`--type` takes `hard-bounce`, `spam-complaint`, `unsubscription` or `manual-import`, `--stream` takes `transactional` or `bulk`. The command only reads; it needs `MAILTRAP_API_TOKEN` (an account token, read access is enough) and Mailtrap allows 10 calls a minute.
+
+Read the server response before you lift anything. `5.1.1` (user unknown) means the mailbox does not exist: leave it on the list, because sending again hurts the reputation of your sending domain. A full mailbox (`4.2.2`, `5.2.2 over quota`) or a temporary refusal (`4.x.x`) is usually safe to lift. Lift a suppression in the Mailtrap dashboard under Suppressions with Reactivate; an address can have a row for each sending stream, so check both. The list is shared by every site that sends through the same Mailtrap account.
+
 ### Sending is slow
 
 The DNS lookups run during the send, once per address without a verdict. Queue your mail, or set `MAILTRAP_VALIDATION_ENABLED=false`.
@@ -129,9 +144,11 @@ The URL is local: `localhost`, `127.0.0.1` or a host ending in `.test`, `.local`
 
 `mailtrap:webhook` and `mailtrap:install` print `Mailtrap API returned 401: … Check MAILTRAP_API_TOKEN.` for a wrong token and `Mailtrap API returned 403: … The API token needs admin access to the account.` for a token with too few rights. Create an account token with Admin access. The sending domain token from `MAIL_PASSWORD` does not work here.
 
+`mailtrap:suppressions` prints `… The API token has no access to the suppressions of this account.` for a 403, and `… Too many requests; wait a minute and try again.` for a 429.
+
 ### No Mailtrap API token. Set MAILTRAP_API_TOKEN or pass --token.
 
-`mailtrap:webhook` found no token in the option, the configuration or `.env`. Add `MAILTRAP_API_TOKEN` to `.env` or pass `--token=`.
+`mailtrap:webhook` or `mailtrap:suppressions` found no token in the option, the configuration or `.env`. Add `MAILTRAP_API_TOKEN` to `.env` or pass `--token=`.
 
 ## Inbox page
 

@@ -63,6 +63,12 @@ Webhook signature verification runs in [VerifyMailtrapWebhookSignature](src/Http
 
 The secret cannot be chosen locally: Mailtrap generates it and returns it only in the create response. `mailtrap:webhook` ([MailtrapWebhookCommand](src/Console/Commands/MailtrapWebhookCommand.php)) creates the webhook via [MailtrapWebhookApi](src/Services/MailtrapWebhookApi.php) and writes the secret with [EnvironmentFile](src/Support/EnvironmentFile.php); `mailtrap:install` wraps it. Both rebuild cached config/routes after writing `.env`, otherwise the cached config keeps the old (empty) secret.
 
+### Account API and suppressions
+
+[MailtrapWebhookApi](src/Services/MailtrapWebhookApi.php) and [MailtrapSuppressionApi](src/Services/MailtrapSuppressionApi.php) extend [MailtrapAccountApi](src/Services/MailtrapAccountApi.php), which holds the `Api-Token` request and the error messages (each client gives its own 403 hint). Commands resolve the token through the `UsesApiToken` concern (`--token`, config, then `.env`).
+
+`mailtrap:suppressions` is read-only on purpose. Lifting needs an admin token, Mailtrap keeps a row per sending stream, and the list is shared by every site on the account, so that decision stays in the dashboard. Never mirror the list into `email_validations`: Mailtrap already drops the mail, and a local block would outlive a lift in the dashboard. `GET /api/suppressions` returns at most 1000 rows and pages with `last_id`; the client stops on a short page or a cursor that does not move. In the one real run (December 2026, via the older `/api/accounts/{id}/suppressions`) the API returned fewer rows than the dashboard showed for bulk-stream bounces, so don't promise in the docs that the output is the complete list until that is verified against `/api/suppressions`.
+
 ### Validation states
 
 `email_validations.status` is one of `valid` / `invalid` / `blocked`:
