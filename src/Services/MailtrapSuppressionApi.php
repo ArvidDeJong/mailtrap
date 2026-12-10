@@ -2,6 +2,8 @@
 
 namespace Darvis\Mailtrap\Services;
 
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Sleep;
 use RuntimeException;
 
 /**
@@ -27,6 +29,11 @@ class MailtrapSuppressionApi extends MailtrapAccountApi
     public const MAX_PAGES = 50;
 
     /**
+     * Seconds to wait after a rate-limited page: Mailtrap allows 10 requests a minute.
+     */
+    public const RATE_LIMIT_WAIT = 60;
+
+    /**
      * List suppressions, following the `last_id` cursor over every page.
      *
      * @param  array{email?: string|null, start_time?: string|null, end_time?: string|null}  $filters
@@ -39,7 +46,7 @@ class MailtrapSuppressionApi extends MailtrapAccountApi
         $lastId = null;
 
         for ($page = 0; $page < self::MAX_PAGES; $page++) {
-            $batch = $this->check($this->request()->get(self::PATH, $lastId === null ? $query : [...$query, 'last_id' => $lastId]))->json();
+            $batch = $this->check($this->fetch($lastId === null ? $query : [...$query, 'last_id' => $lastId], $page))->json();
 
             if (! is_array($batch)) {
                 throw new RuntimeException('Mailtrap API returned an unexpected suppression list.');
@@ -67,7 +74,25 @@ class MailtrapSuppressionApi extends MailtrapAccountApi
             $lastId = $nextId;
         }
 
-        return array_values($rows);
+        throw new RuntimeException('Mailtrap returned more than '.(self::MAX_PAGES * self::PAGE_SIZE).' suppressions; narrow the list with --email, --since or --until.');
+    }
+
+    /**
+     * Request one page. A later page that hits the rate limit is tried once more after a
+     * minute, so a long list does not fail halfway; the first request fails at once.
+     *
+     * @param  array<string, string>  $query
+     */
+    private function fetch(array $query, int $page): Response
+    {
+        $response = $this->request()->get(self::PATH, $query);
+
+        if ($response->status() === 429 && $page > 0) {
+            Sleep::for(self::RATE_LIMIT_WAIT)->seconds();
+            $response = $this->request()->get(self::PATH, $query);
+        }
+
+        return $response;
     }
 
     protected function forbiddenHint(): string

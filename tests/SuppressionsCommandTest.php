@@ -4,6 +4,7 @@ use Darvis\Mailtrap\Services\MailtrapSuppressionApi;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
 beforeEach(function (): void {
@@ -68,6 +69,34 @@ it('stops without duplicates when Mailtrap returns the same full page again', fu
 
     expect($rows)->toHaveCount(MailtrapSuppressionApi::PAGE_SIZE);
     Http::assertSentCount(2);
+});
+
+it('waits a minute and retries a later page that hits the rate limit', function (): void {
+    Sleep::fake();
+    $firstPage = array_map(fn (int $i): array => suppression("user{$i}@example.com", id: "id-{$i}"), range(1, MailtrapSuppressionApi::PAGE_SIZE));
+
+    Http::fake(['mailtrap.io/api/suppressions*' => Http::sequence()
+        ->push($firstPage)
+        ->push(['errors' => 'Too many requests'], 429)
+        ->push([suppression('last@example.com')])]);
+
+    expect((new MailtrapSuppressionApi('api-token'))->all())->toHaveCount(MailtrapSuppressionApi::PAGE_SIZE + 1);
+
+    Sleep::assertSleptTimes(1);
+    Http::assertSentCount(3);
+});
+
+it('fails instead of returning a partial list when the page limit is reached', function (): void {
+    Http::fake(['mailtrap.io/api/suppressions*' => function (Request $request) {
+        $offset = (int) str_replace('id-', '', $request->data()['last_id'] ?? 'id-0');
+
+        return Http::response(array_map(fn (int $i): array => suppression("user{$i}@example.com", id: "id-{$i}"), range($offset + 1, $offset + MailtrapSuppressionApi::PAGE_SIZE)));
+    }]);
+
+    expect(fn () => (new MailtrapSuppressionApi('api-token'))->all())
+        ->toThrow(RuntimeException::class, 'narrow the list');
+
+    Http::assertSentCount(MailtrapSuppressionApi::MAX_PAGES);
 });
 
 it('passes the address and dates to the API', function (): void {
