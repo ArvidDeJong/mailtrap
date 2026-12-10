@@ -8,6 +8,8 @@ use Darvis\Mailtrap\Services\MailtrapSuppressionApi;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Symfony\Component\Console\Formatter\OutputFormatter;
+use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
 /**
@@ -95,7 +97,8 @@ class MailtrapSuppressionsCommand extends Command
             && ($stream === null || in_array($row['sending_stream'] ?? null, [$stream, 'any'], true))));
 
         if ($this->option('json')) {
-            $this->line((string) json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+            // Raw, so a server response like "<user@example.com>" is not read as a console style tag.
+            $this->output->writeln((string) json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), OutputInterface::OUTPUT_RAW);
 
             return self::SUCCESS;
         }
@@ -114,7 +117,7 @@ class MailtrapSuppressionsCommand extends Command
                 (string) ($row['type'] ?? ''),
                 (string) ($row['sending_stream'] ?? ''),
                 (string) ($row['message_sender_email'] ?? ''),
-                Str::limit(Str::squish((string) ($row['message_esp_response'] ?? '')), self::RESPONSE_WIDTH),
+                OutputFormatter::escape(Str::limit(Str::squish((string) ($row['message_esp_response'] ?? '')), self::RESPONSE_WIDTH)),
             ], $rows),
         );
 

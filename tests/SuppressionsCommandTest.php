@@ -2,6 +2,7 @@
 
 use Darvis\Mailtrap\Services\MailtrapSuppressionApi;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -31,11 +32,11 @@ it('lists the suppressions with the answer of the receiving server', function ()
         suppression('gone@example.com', 'unsubscription', 'bulk'),
     ])]);
 
-    $this->artisan('mailtrap:suppressions')
-        ->expectsOutputToContain('full@icloud.com')
-        ->expectsOutputToContain('5.2.2 <full@icloud.com>: user is over quota')
-        ->expectsOutputToContain('gone@example.com')
-        ->assertSuccessful();
+    expect(Artisan::call('mailtrap:suppressions'))->toBe(0)
+        ->and(Artisan::output())
+        ->toContain('full@icloud.com')
+        ->toContain('5.2.2 <full@icloud.com>: user is over quota')
+        ->toContain('gone@example.com');
 
     Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
         && str_starts_with($request->url(), 'https://mailtrap.io/api/suppressions')
@@ -93,12 +94,10 @@ it('filters on type and stream, counting a suppression for any stream in both', 
         suppression('unsubscribed@example.com', 'unsubscription', 'bulk'),
     ])]);
 
-    $this->artisan('mailtrap:suppressions', ['--type' => 'hard-bounce', '--stream' => 'bulk', '--json' => true])
-        ->expectsOutputToContain('bounce-bulk@example.com')
-        ->expectsOutputToContain('bounce-any@example.com')
-        ->doesntExpectOutputToContain('bounce-transactional@example.com')
-        ->doesntExpectOutputToContain('unsubscribed@example.com')
-        ->assertSuccessful();
+    expect(Artisan::call('mailtrap:suppressions', ['--type' => 'hard-bounce', '--stream' => 'bulk', '--json' => true]))->toBe(0);
+
+    expect(array_column(json_decode(Artisan::output(), true), 'email'))
+        ->toBe(['bounce-bulk@example.com', 'bounce-any@example.com']);
 });
 
 it('refuses an unknown type, stream or date without calling Mailtrap', function (array $options): void {
