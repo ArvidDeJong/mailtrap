@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-10
+
 ### Added
 - **`php artisan mailtrap:suppressions` lists Mailtrap's suppression list.** Mailtrap stops sending to an address after a hard bounce, a spam complaint or an unsubscription, while the mail log in your application still says `200`. The command lists the suppressions the Mailtrap API returns, with the reason, sending stream, sender and the answer of the receiving server, so you can tell a mailbox that does not exist (`5.1.1`) from one that was only full. Filter with `--email`, `--type`, `--stream`, `--since` and `--until`; `--json` prints the rows for a script. It only reads and works with a read-only account token. What you do: nothing; set `MAILTRAP_API_TOKEN` when you want to use it
 
